@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>慢時光 Mood &amp; Focus Studio</title>
+  <!-- Load Tailwind CSS via CDN for responsive layout and utility styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Google Fonts: Inter and Noto Sans TC for clean editorial typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Noto+Sans+TC:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    // Configure Tailwind with class-based dark mode and custom font stack
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base smooth transitions for theme switching and surfaces */
+    body {
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  color 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Breathing circle animations: 4s inhale, 4s hold, 4s exhale */
+    @keyframes breatheCycle {
+      0% {
+        transform: scale(0.76);
+        opacity: 0.72;
+      }
+      33.33% {
+        transform: scale(1.08);
+        opacity: 1;
+      }
+      66.66% {
+        transform: scale(1.08);
+        opacity: 0.95;
+      }
+      100% {
+        transform: scale(0.76);
+        opacity: 0.72;
+      }
+    }
+
+    @keyframes haloPulse {
+      0% {
+        transform: scale(0.84);
+        opacity: 0.22;
+      }
+      33.33% {
+        transform: scale(1.24);
+        opacity: 0.45;
+      }
+      66.66% {
+        transform: scale(1.24);
+        opacity: 0.38;
+      }
+      100% {
+        transform: scale(0.84);
+        opacity: 0.22;
+      }
+    }
+
+    .breathing-active .breath-core {
+      animation: breatheCycle 12s ease-in-out infinite;
+    }
+
+    .breathing-active .breath-halo {
+      animation: haloPulse 12s ease-in-out infinite;
+    }
+
+    .breath-core {
+      transform: scale(0.84);
+      transition: transform 0.8s ease-out, background-color 0.4s ease, box-shadow 0.4s ease;
+    }
+
+    .breath-halo {
+      transform: scale(0.92);
+      transition: transform 0.8s ease-out, background-color 0.4s ease;
+    }
+
+    /* Custom subtle range slider styling */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #d97706;
+      border: 2px solid #fffbeb;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+
+    input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    .dark input[type="range"].studio-slider::-webkit-slider-thumb {
+      background: #f59e0b;
+      border-color: #1c1917;
+    }
+
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #d97706;
+      border: 2px solid #fffbeb;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      transition: transform 0.15s ease;
+    }
+
+    .dark input[type="range"].studio-slider::-moz-range-thumb {
+      background: #f59e0b;
+      border-color: #1c1917;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#FAF6F0] text-[#2C2520] dark:bg-[#141210] dark:text-[#EFEAE4] antialiased selection:bg-amber-200/70 selection:text-amber-950 dark:selection:bg-amber-500/30 dark:selection:text-amber-100">
+  <!-- Main centered editorial container -->
+  <div class="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+
+    <!-- Top Header Bar: Brand Title, Date & Theme Toggle -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-7 border-b border-stone-200/80 dark:border-stone-800/90">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex h-2.5 w-2.5 rounded-full bg-amber-600 dark:bg-amber-400"></span>
+          <span id="todayDateLabel" class="text-xs sm:text-sm tracking-wide text-stone-500 dark:text-stone-400"></span>
+        </div>
+        <h1 class="mt-1.5 text-2xl sm:text-3xl font-medium tracking-tight text-[#2C2520] dark:text-[#F5F0EB]">
+          慢時光 <span class="font-normal text-amber-700 dark:text-amber-400">Mood &amp; Focus Studio</span>
+        </h1>
+        <p class="mt-1 text-sm text-stone-600 dark:text-stone-400">
+          放慢呼吸、安放思緒，在溫潤的時光裡專注當下。
+        </p>
+      </div>
+
+      <!-- Theme Switcher Button (Light / Cozy Night) -->
+      <div class="self-start sm:self-center">
+        <button
+          id="themeToggleBtn"
+          type="button"
+          aria-label="切換日間或深夜模式"
+          class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full text-sm font-medium bg-white/90 dark:bg-[#1F1C19] text-stone-700 dark:text-stone-200 border border-stone-200/90 dark:border-stone-800 shadow-sm hover:border-amber-400/70 dark:hover:border-amber-500/50 transition-all duration-200 cursor-pointer"
+        >
+          <!-- Sun Icon (shown in dark mode to switch back to light) -->
+          <svg id="sunIcon" class="w-4 h-4 text-amber-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"></path>
+          </svg>
+          <!-- Moon Icon (shown in light mode to switch to cozy night) -->
+          <svg id="moonIcon" class="w-4 h-4 text-amber-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span id="themeLabel">深夜模式</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="mt-7 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left Column (7 cols): Breathing & Focus Timer Card -->
+      <section
+        aria-labelledby="focusSectionTitle"
+        class="lg:col-span-7 rounded-3xl bg-white/85 dark:bg-[#1C1917]/90 border border-stone-200/80 dark:border-stone-800/90 p-6 sm:p-8 shadow-sm backdrop-blur-sm flex flex-col justify-between transition-colors duration-300"
+      >
+        <div>
+          <!-- Section Header & Mode Switcher -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="focusSectionTitle" class="text-lg font-medium text-[#2C2520] dark:text-[#F5F0EB]">
+                呼吸與專注計時
+              </h2>
+              <p class="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-0.5">
+                跟隨光圈節奏深呼吸，讓專注自然展開
+              </p>
+            </div>
+
+            <!-- Focus / Break Mode Segmented Pills -->
+            <div class="inline-flex p-1 rounded-full bg-[#F3ECE2] dark:bg-[#26221F] border border-stone-200/60 dark:border-stone-800">
+              <button
+                id="modeFocusBtn"
+                type="button"
+                class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-amber-700 text-amber-50 dark:bg-amber-500 dark:text-stone-950 shadow-xs transition-all cursor-pointer"
+              >
+                專注 25 分
+              </button>
+              <button
+                id="modeBreakBtn"
+                type="button"
+                class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white transition-all cursor-pointer"
+              >
+                休息 5 分
+              </button>
+            </div>
+          </div>
+
+          <!-- Visual Breathing Guide Circle & Countdown -->
+          <div id="breathingStage" class="my-8 sm:my-10 flex flex-col items-center justify-center">
+            <div class="relative w-52 h-52 sm:w-60 sm:h-60 flex items-center justify-center">
+              <!-- Outer soft ambient halo -->
+              <div
+                class="breath-halo absolute inset-2 rounded-full bg-amber-300/35 dark:bg-amber-500/15 pointer-events-none"
+              ></div>
+
+              <!-- Inner breathing ring -->
+              <div
+                class="breath-core relative w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-gradient-to-br from-amber-100/95 via-[#F7EAD7] to-orange-100/90 dark:from-amber-950/80 dark:via-[#292119] dark:to-stone-900 border border-amber-300/70 dark:border-amber-600/35 shadow-inner flex flex-col items-center justify-center"
+              >
+                <span
+                  id="breathCueText"
+                  class="text-xs sm:text-sm font-medium tracking-widest text-amber-800 dark:text-amber-300 mb-1"
+                >
+                  準備呼吸
+                </span>
+                <div
+                  id="timerDisplay"
+                  class="text-4xl sm:text-5xl font-light tracking-wider tabular-nums text-[#2C2520] dark:text-[#F5F0EB]"
+                >
+                  25:00
+                </div>
+                <span id="sessionStatusText" class="mt-2 text-[11px] text-stone-500 dark:text-stone-400">
+                  尚未開始
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Timer Controls: Start/Pause & Reset -->
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button
+            id="startPauseBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 min-w-[132px] px-6 py-3 rounded-full text-sm font-medium bg-amber-700 hover:bg-amber-800 active:scale-[0.99] dark:bg-amber-500 dark:hover:bg-amber-400 text-amber-50 dark:text-stone-950 shadow-sm transition-all cursor-pointer"
+          >
+            <svg id="playIcon" class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z"></path>
+            </svg>
+            <svg id="pauseIcon" class="w-4 h-4 fill-current hidden" viewBox="0 0 24 24">
+              <path d="M6 5h4v14H6zm8 0h4v14h-4z"></path>
+            </svg>
+            <span id="startPauseLabel">開始專注</span>
+          </button>
+
+          <button
+            id="resetTimerBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full text-sm font-medium bg-[#F4EFE8] hover:bg-[#EAE2D7] dark:bg-[#26221F] dark:hover:bg-[#302B27] text-stone-700 dark:text-stone-200 border border-stone-200/80 dark:border-stone-800 transition-all cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span>重設</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Column (5 cols): Ambient Soundscape + Daily Mood & Intention -->
+      <div class="lg:col-span-5 flex flex-col gap-6">
+
+        <!-- Ambient Soundscape Card -->
+        <section
+          aria-labelledby="soundSectionTitle"
+          class="rounded-3xl bg-white/85 dark:bg-[#1C1917]/90 border border-stone-200/80 dark:border-stone-800/90 p-6 shadow-sm backdrop-blur-sm transition-colors duration-300"
+        >
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 id="soundSectionTitle" class="text-lg font-medium text-[#2C2520] dark:text-[#F5F0EB]">
+                環境白噪音
+              </h2>
+              <p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+                可自由疊加聆聽，離線即時合成
+              </p>
+            </div>
+            <span id="activeSoundsCount" class="text-xs px-2.5 py-1 rounded-full bg-amber-100/80 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 font-medium">
+              已啟用 0 項
+            </span>
+          </div>
+
+          <!-- 4 Soundscape Toggle Buttons -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <!-- Rain -->
+            <button
+              type="button"
+              data-sound="rain"
+              aria-pressed="false"
+              class="sound-toggle-btn group flex items-center gap-3 p-3.5 rounded-2xl text-left border bg-[#FAF7F2] dark:bg-[#231F1C] border-stone-200/80 dark:border-stone-800 hover:border-amber-400/70 dark:hover:border-amber-500/40 transition-all cursor-pointer"
+            >
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100/70 dark:bg-stone-800 text-amber-800 dark:text-amber-300 text-base transition-colors">
+                🌧️
+              </span>
+              <div class="min-w-0">
+                <div class="text-sm font-medium text-[#2C2520] dark:text-[#F5F0EB] truncate">細雨聲</div>
+                <div class="sound-status text-[11px] text-stone-500 dark:text-stone-400">點擊開啟</div>
+              </div>
+            </button>
+
+            <!-- Forest Breeze -->
+            <button
+              type="button"
+              data-sound="forest"
+              aria-pressed="false"
+              class="sound-toggle-btn group flex items-center gap-3 p-3.5 rounded-2xl text-left border bg-[#FAF7F2] dark:bg-[#231F1C] border-stone-200/80 dark:border-stone-800 hover:border-amber-400/70 dark:hover:border-amber-500/40 transition-all cursor-pointer"
+            >
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100/70 dark:bg-stone-800 text-amber-800 dark:text-amber-300 text-base transition-colors">
+                🍃
+              </span>
+              <div class="min-w-0">
+                <div class="text-sm font-medium text-[#2C2520] dark:text-[#F5F0EB] truncate">林間微風</div>
+                <div class="sound-status text-[11px] text-stone-500 dark:text-stone-400">點擊開啟</div>
+              </div>
+            </button>
+
+            <!-- Cafe -->
+            <button
+              type="button"
+              data-sound="cafe"
+              aria-pressed="false"
+              class="sound-toggle-btn group flex items-center gap-3 p-3.5 rounded-2xl text-left border bg-[#FAF7F2] dark:bg-[#231F1C] border-stone-200/80 dark:border-stone-800 hover:border-amber-400/70 dark:hover:border-amber-500/40 transition-all cursor-pointer"
+            >
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100/70 dark:bg-stone-800 text-amber-800 dark:text-amber-300 text-base transition-colors">
+                ☕
+              </span>
+              <div class="min-w-0">
+                <div class="text-sm font-medium text-[#2C2520] dark:text-[#F5F0EB] truncate">咖啡館角落</div>
+                <div class="sound-status text-[11px] text-stone-500 dark:text-stone-400">點擊開啟</div>
+              </div>
+            </button>
+
+            <!-- Fireplace -->
+            <button
+              type="button"
+              data-sound="fireplace"
+              aria-pressed="false"
+              class="sound-toggle-btn group flex items-center gap-3 p-3.5 rounded-2xl text-left border bg-[#FAF7F2] dark:bg-[#231F1C] border-stone-200/80 dark:border-stone-800 hover:border-amber-400/70 dark:hover:border-amber-500/40 transition-all cursor-pointer"
+            >
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100/70 dark:bg-stone-800 text-amber-800 dark:text-amber-300 text-base transition-colors">
+                🔥
+              </span>
+              <div class="min-w-0">
+                <div class="text-sm font-medium text-[#2C2520] dark:text-[#F5F0EB] truncate">溫暖壁爐</div>
+                <div class="sound-status text-[11px] text-stone-500 dark:text-stone-400">點擊開啟</div>
+              </div>
+            </button>
+          </div>
+
+          <!-- Master Volume Control -->
+          <div class="mt-5 pt-4 border-t border-stone-200/70 dark:border-stone-800/80">
+            <div class="flex items-center justify-between text-xs text-stone-600 dark:text-stone-400 mb-2">
+              <label for="masterVolumeSlider" class="inline-flex items-center gap-1.5 font-medium">
+                <svg class="w-4 h-4 text-amber-700 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+                <span>主音量</span>
+              </label>
+              <span id="volumeValueLabel" class="tabular-nums font-medium text-stone-700 dark:text-stone-300">55%</span>
+            </div>
+            <input
+              id="masterVolumeSlider"
+              type="range"
+              min="0"
+              max="100"
+              value="55"
+              class="studio-slider w-full bg-stone-200 dark:bg-stone-800"
+            />
+          </div>
+        </section>
+
+        <!-- Daily Mood & Intention Check-in Card -->
+        <section
+          aria-labelledby="moodSectionTitle"
+          class="rounded-3xl bg-white/85 dark:bg-[#1C1917]/90 border border-stone-200/80 dark:border-stone-800/90 p-6 shadow-sm backdrop-blur-sm transition-colors duration-300"
+        >
+          <div class="flex items-center justify-between gap-2 mb-3.5">
+            <h2 id="moodSectionTitle" class="text-lg font-medium text-[#2C2520] dark:text-[#F5F0EB]">
+              今日心情與意圖
+            </h2>
+            <span id="saveIndicator" class="text-xs text-emerald-700 dark:text-emerald-400 opacity-0 transition-opacity duration-300">
+              已自動儲存
+            </span>
+          </div>
+
+          <!-- Mood Chips -->
+          <div class="mb-4">
+            <span class="block text-xs text-stone-500 dark:text-stone-400 mb-2">現在的心情是？</span>
+            <div id="moodChipsContainer" class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-mood="平靜"
+                class="mood-chip px-3 py-1.5 rounded-full text-xs sm:text-sm border bg-[#FAF7F2] dark:bg-[#231F1C] border-stone-200/80 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:border-amber-400/70 transition-all cursor-pointer"
+              >
+                🌿 平靜
+              </button>
+              <button
+                type="button"
+                data-mood="專注"
+                class="mood-chip px-3 py-1.5 rounded-full text-xs sm:text-sm border bg-[#FAF7F2] dark:bg-[#231F1C] border-stone-200/80 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:border-amber-400/70 transition-all cursor-pointer"
+              >
+                ✨ 專注
+              </button>
+              <button
+                type="button"
+                data-mood="疲倦"
+                class="mood-chip px-3 py-1.5 rounded-full text-xs sm:text-sm border bg-[#FAF7F2] dark:bg-[#231F1C] border-stone-200/80 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:border-amber-400/70 transition-all cursor-pointer"
+              >
+                ☁️ 疲倦
+              </button>
+              <button
+                type="button"
+                data-mood="感恩"
+                class="mood-chip px-3 py-1.5 rounded-full text-xs sm:text-sm border bg-[#FAF7F2] dark:bg-[#231F1C] border-stone-200/80 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:border-amber-400/70 transition-all cursor-pointer"
+              >
+                ☀️ 感恩
+              </button>
+              <button
+                type="button"
+                data-mood="好奇"
+                class="mood-chip px-3 py-1.5 rounded-full text-xs sm:text-sm border bg-[#FAF7F2] dark:bg-[#231F1C] border-stone-200/80 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:border-amber-400/70 transition-all cursor-pointer"
+              >
+                🍃 好奇
+              </button>
+            </div>
+          </div>
+
+          <!-- Single-line Intention Input -->
+          <div>
+            <label for="intentionInput" class="block text-xs text-stone-500 dark:text-stone-400 mb-2">
+              今天想溫柔完成的一件事
+            </label>
+            <input
+              id="intentionInput"
+              type="text"
+              maxlength="80"
+              placeholder="例如：讀完二十頁書、安靜完成一份提案..."
+              class="w-full px-4 py-2.5 rounded-2xl text-sm bg-[#FAF7F2] dark:bg-[#231F1C] text-[#2C2520] dark:text-[#F5F0EB] placeholder-stone-400 dark:placeholder-stone-500 border border-stone-200/90 dark:border-stone-800 focus:outline-none focus:border-amber-500 dark:focus:border-amber-400 transition-colors"
+            />
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Gentle Footer -->
+    <footer class="mt-8 pt-5 border-t border-stone-200/70 dark:border-stone-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400">
+      <span>慢時光 Mood &amp; Focus Studio · 留白也是一種前進</span>
+      <span id="statusBanner" class="text-amber-700/90 dark:text-amber-400/90"></span>
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * 慢時光 Mood & Focus Studio Application Logic
+     * Includes:
+     * 1. Theme state (Light / Cozy Night) with localStorage persistence
+     * 2. Breathing & Focus timer (25m Focus / 5m Break) with 12s visual breathing cycle (4s inhale, 4s hold, 4s exhale)
+     * 3. Web Audio API procedural soundscape synthesizer (Rain, Forest Breeze, Cafe, Fireplace) + master volume
+     * 4. Daily mood & intention check-in with automatic localStorage persistence
+     */
+    (function () {
+      'use strict';
+
+      // Storage keys
+      const STORAGE_KEYS = {
+        THEME: 'slowtime_theme_v1',
+        MOOD_DATA: 'slowtime_daily_checkin_v1',
+        VOLUME: 'slowtime_master_volume_v1'
+      };
+
+      // Timer durations in seconds
+      const DURATIONS = {
+        focus: 25 * 60,
+        break: 5 * 60
+      };
+
+      // Application state
+      const state = {
+        isDark: false,
+        mode: 'focus', // 'focus' | 'break'
+        remainingSeconds: DURATIONS.focus,
+        isRunning: false,
+        timerIntervalId: null,
+        breathElapsedSeconds: 0,
+        masterVolume: 0.55,
+        activeSounds: {
+          rain: false,
+          forest: false,
+          cafe: false,
+          fireplace: false
+        },
+        mood: '',
+        intention: ''
+      };
+
+      // DOM element references
+      const dom = {
+        todayDateLabel: document.getElementById('todayDateLabel'),
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        sunIcon: document.getElementById('sunIcon'),
+        moonIcon: document.getElementById('moonIcon'),
+        themeLabel: document.getElementById('themeLabel'),
+
+        modeFocusBtn: document.getElementById('modeFocusBtn'),
+        modeBreakBtn: document.getElementById('modeBreakBtn'),
+        breathingStage: document.getElementById('breathingStage'),
+        breathCueText: document.getElementById('breathCueText'),
+        timerDisplay: document.getElementById('timerDisplay'),
+        sessionStatusText: document.getElementById('sessionStatusText'),
+        startPauseBtn: document.getElementById('startPauseBtn'),
+        playIcon: document.getElementById('playIcon'),
+        pauseIcon: document.getElementById('pauseIcon'),
+        startPauseLabel: document.getElementById('startPauseLabel'),
+        resetTimerBtn: document.getElementById('resetTimerBtn'),
+
+        soundButtons: Array.from(document.querySelectorAll('.sound-toggle-btn')),
+        activeSoundsCount: document.getElementById('activeSoundsCount'),
+        masterVolumeSlider: document.getElementById('masterVolumeSlider'),
+        volumeValueLabel: document.getElementById('volumeValueLabel'),
+
+        moodChips: Array.from(document.querySelectorAll('.mood-chip')),
+        intentionInput: document.getElementById('intentionInput'),
+        saveIndicator: document.getElementById('saveIndicator'),
+        statusBanner: document.getElementById('statusBanner')
+      };
+
+      // Helper to display brief non-intrusive status messages
+      let statusTimeout = null;
+      function showStatus(message) {
+        if (!dom.statusBanner) return;
+        dom.statusBanner.textContent = message || '';
+        if (statusTimeout) clearTimeout(statusTimeout);
+        if (message) {
+          statusTimeout = setTimeout(() => {
+            dom.statusBanner.textContent = '';
+          }, 3600);
+        }
+      }
+
+      // Format current date in Traditional Chinese
+      function renderDateHeader() {
+        try {
+          const now = new Date();
+          const formatted = now.toLocaleDateString('zh-TW', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            weekday: 'long'
+          });
+          dom.todayDateLabel.textContent = formatted;
+        } catch (err) {
+          dom.todayDateLabel.textContent = '慢時光日常';
+        }
+      }
+
+      // =========================================================================
+      // 1. Theme Management (Light / Cozy Night)
+      // =========================================================================
+      function applyTheme(dark) {
+        state.isDark = Boolean(dark);
+        const root = document.documentElement;
+        if (state.isDark) {
+          root.classList.add('dark');
+          dom.sunIcon.classList.remove('hidden');
+          dom.moonIcon.classList.add('hidden');
+          dom.themeLabel.textContent = '日間模式';
+        } else {
+          root.classList.remove('dark');
+          dom.sunIcon.classList.add('hidden');
+          dom.moonIcon.classList.remove('hidden');
+          dom.themeLabel.textContent = '深夜模式';
+        }
+
+        try {
+          localStorage.setItem(STORAGE_KEYS.THEME, state.isDark ? 'dark' : 'light');
+        } catch (err) {
+          // Ignore storage quota or privacy mode errors
+        }
+      }
+
+      function initTheme() {
+        try {
+          const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+          if (savedTheme === 'dark' || savedTheme === 'light') {
+            applyTheme(savedTheme === 'dark');
+            return;
+          }
+        } catch (err) {
+          // Fallback to system preference
+        }
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        applyTheme(prefersDark);
+      }
+
+      // =========================================================================
+      // 2. Breathing & Focus Timer
+      // =========================================================================
+      function formatSeconds(totalSec) {
+        const clamped = Math.max(0, Math.floor(totalSec));
+        const mins = Math.floor(clamped / 60);
+        const secs = clamped % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+
+      function updateBreathingCue() {
+        if (!state.isRunning) {
+          dom.breathingStage.classList.remove('breathing-active');
+          dom.breathCueText.textContent = '準備呼吸';
+          return;
+        }
+
+        dom.breathingStage.classList.add('breathing-active');
+        // 12-second cycle: 0..3吸氣, 4..7屏息, 8..11吐氣
+        const cyclePos = state.breathElapsedSeconds % 12;
+        if (cyclePos < 4) {
+          dom.breathCueText.textContent = '吸氣 · 4s';
+        } else if (cyclePos < 8) {
+          dom.breathCueText.textContent = '屏息 · 4s';
+        } else {
+          dom.breathCueText.textContent = '吐氣 · 4s';
+        }
+      }
+
+      function updateTimerUI() {
+        dom.timerDisplay.textContent = formatSeconds(state.remainingSeconds);
+
+        // Update mode pill styles
+        const isFocus = state.mode === 'focus';
+        dom.modeFocusBtn.className = isFocus
+          ? 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-amber-700 text-amber-50 dark:bg-amber-500 dark:text-stone-950 shadow-xs transition-all cursor-pointer'
+          : 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white transition-all cursor-pointer';
+
+        dom.modeBreakBtn.className = !isFocus
+          ? 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-amber-700 text-amber-50 dark:bg-amber-500 dark:text-stone-950 shadow-xs transition-all cursor-pointer'
+          : 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white transition-all cursor-pointer';
+
+        // Update start/pause button label & icon
+        if (state.isRunning) {
+          dom.playIcon.classList.add('hidden');
+          dom.pauseIcon.classList.remove('hidden');
+          dom.startPauseLabel.textContent = '暫停';
+          dom.sessionStatusText.textContent = isFocus ? '專注進行中' : '溫柔休息中';
+        } else {
+          dom.playIcon.classList.remove('hidden');
+          dom.pauseIcon.classList.add('hidden');
+          dom.startPauseLabel.textContent = isFocus ? '開始專注' : '開始休息';
+          dom.sessionStatusText.textContent =
+            state.remainingSeconds === DURATIONS[state.mode] ? '尚未開始' : '已暫停';
+        }
+
+        updateBreathingCue();
+      }
+
+      function playGentleChime() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+
+          // Soft harmonic sine bell
+          [528, 792].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+
+            gain.gain.setValueAtTime(0.0001, now + idx * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.08 * state.masterVolume, now + idx * 0.14 + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 1.4);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.14);
+            osc.stop(now + idx * 0.14 + 1.45);
+          });
+
+          setTimeout(() => {
+            ctx.close().catch(() => {});
+          }, 2200);
+        } catch (err) {
+          // Ignore audio chime errors if blocked
+        }
+      }
+
+      function stopTimerInterval() {
+        if (state.timerIntervalId !== null) {
+          clearInterval(state.timerIntervalId);
+          state.timerIntervalId = null;
+        }
+      }
+
+      function handleTimerComplete() {
+        stopTimerInterval();
+        state.isRunning = false;
+        playGentleChime();
+
+        if (state.mode === 'focus') {
+          showStatus('專注時段完成，切換至 5 分鐘休息吧');
+          setTimerMode('break', false);
+        } else {
+          showStatus('休息結束，準備好開啟下一段專注了');
+          setTimerMode('focus', false);
+        }
+      }
+
+      function startTimer() {
+        if (state.isRunning) return;
+        state.isRunning = true;
+        updateTimerUI();
+
+        stopTimerInterval();
+        state.timerIntervalId = setInterval(() => {
+          if (!state.isRunning) return;
+          state.breathElapsedSeconds += 1;
+
+          if (state.remainingSeconds > 0) {
+            state.remainingSeconds -= 1;
+            updateTimerUI();
+          }
+
+          if (state.remainingSeconds <= 0) {
+            handleTimerComplete();
+          }
+        }, 1000);
+      }
+
+      function pauseTimer() {
+        state.isRunning = false;
+        stopTimerInterval();
+        updateTimerUI();
+      }
+
+      function setTimerMode(newMode, autoStart = false) {
+        pauseTimer();
+        state.mode = newMode === 'break' ? 'break' : 'focus';
+        state.remainingSeconds = DURATIONS[state.mode];
+        state.breathElapsedSeconds = 0;
+        updateTimerUI();
+        if (autoStart) {
+          startTimer();
+        }
+      }
+
+      function resetTimer() {
+        pauseTimer();
+        state.remainingSeconds = DURATIONS[state.mode];
+        state.breathElapsedSeconds = 0;
+        updateTimerUI();
+        showStatus('計時器已重設');
+      }
+
+      // =========================================================================
+      // 3. Web Audio API Ambient Soundscape Synthesizer
+      // =========================================================================
+      const soundEngine = {
+        ctx: null,
+        masterGain: null,
+        layers: {},
+
+        ensureContext() {
+          if (this.ctx) {
+            if (this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+            return true;
+          }
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) {
+            showStatus('此瀏覽器不支援 Web Audio 音效合成');
+            return false;
+          }
+          this.ctx = new AudioCtx();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.setValueAtTime(state.masterVolume, this.ctx.currentTime);
+          this.masterGain.connect(this.ctx.destination);
+          return true;
+        },
+
+        setMasterVolume(volNormalized) {
+          state.masterVolume = Math.max(0, Math.min(1, volNormalized));
+          if (this.masterGain && this.ctx) {
+            this.masterGain.gain.setTargetAtTime(state.masterVolume, this.ctx.currentTime, 0.04);
+          }
+          try {
+            localStorage.setItem(STORAGE_KEYS.VOLUME, String(Math.round(state.masterVolume * 100)));
+          } catch (err) {
+            // Ignore storage errors
+          }
+        },
+
+        // Create a reusable 4-second looping pink/white noise buffer
+        createNoiseBuffer(type = 'pink') {
+          const length = this.ctx.sampleRate * 4;
+          const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+
+          if (type === 'white') {
+            for (let i = 0; i < length; i++) {
+              data[i] = Math.random() * 2 - 1;
+            }
+            return buffer;
+          }
+
+          // Paul Kellet's pink noise approximation
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < length; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + white * 0.0555179;
+            b1 = 0.99332 * b1 + white * 0.0750759;
+            b2 = 0.96900 * b2 + white * 0.1538520;
+            b3 = 0.86650 * b3 + white * 0.3104856;
+            b4 = 0.55000 * b4 + white * 0.5329522;
+            b5 = -0.7616 * b5 - white * 0.0168980;
+            data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.05;
+            b6 = white * 0.115926;
+          }
+          return buffer;
+        },
+
+        buildRainLayer() {
+          const nodes = [];
+          const layerGain = this.ctx.createGain();
+          layerGain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+          layerGain.gain.exponentialRampToValueAtTime(0.55, this.ctx.currentTime + 0.6);
+          layerGain.connect(this.masterGain);
+          nodes.push(layerGain);
+
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.createNoiseBuffer('pink');
+          src.loop = true;
+
+          const bandpass = this.ctx.createBiquadFilter();
+          bandpass.type = 'bandpass';
+          bandpass.frequency.setValueAtTime(1150, this.ctx.currentTime);
+          bandpass.Q.setValueAtTime(0.75, this.ctx.currentTime);
+
+          // Gentle rain intensity swell
+          const lfo = this.ctx.createOscillator();
+          lfo.frequency.setValueAtTime(0.11, this.ctx.currentTime);
+          const lfoGain = this.ctx.createGain();
+          lfoGain.gain.setValueAtTime(320, this.ctx.currentTime);
+          lfo.connect(lfoGain);
+          lfoGain.connect(bandpass.frequency);
+
+          src.connect(bandpass);
+          bandpass.connect(layerGain);
+
+          src.start();
+          lfo.start();
+          nodes.push(src, bandpass, lfo, lfoGain);
+
+          return {
+            stop: () => {
+              const now = this.ctx.currentTime;
+              layerGain.gain.setTargetAtTime(0.0001, now, 0.12);
+              setTimeout(() => {
+                nodes.forEach((n) => {
+                  try {
+                    if (typeof n.stop === 'function') n.stop();
+                    if (typeof n.disconnect === 'function') n.disconnect();
+                  } catch (e) {}
+                });
+              }, 450);
+            }
+          };
+        },
+
+        buildForestLayer() {
+          const nodes = [];
+          const layerGain = this.ctx.createGain();
+          layerGain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+          layerGain.gain.exponentialRampToValueAtTime(0.45, this.ctx.currentTime + 0.7);
+          layerGain.connect(this.masterGain);
+          nodes.push(layerGain);
+
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.createNoiseBuffer('pink');
+          src.loop = true;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(520, this.ctx.currentTime);
+          filter.Q.setValueAtTime(1.6, this.ctx.currentTime);
+
+          // Slow breeze gusts
+          const gustLfo = this.ctx.createOscillator();
+          gustLfo.type = 'sine';
+          gustLfo.frequency.setValueAtTime(0.16, this.ctx.currentTime);
+
+          const gustGain = this.ctx.createGain();
+          gustGain.gain.setValueAtTime(260, this.ctx.currentTime);
+          gustLfo.connect(gustGain);
+          gustGain.connect(filter.frequency);
+
+          // Subtle volume sway for leaves rustling
+          const swayLfo = this.ctx.createOscillator();
+          swayLfo.frequency.setValueAtTime(0.22, this.ctx.currentTime);
+          const swayGain = this.ctx.createGain();
+          swayGain.gain.setValueAtTime(0.18, this.ctx.currentTime);
+          swayLfo.connect(swayGain);
+          swayGain.connect(layerGain.gain);
+
+          src.connect(filter);
+          filter.connect(layerGain);
+
+          src.start();
+          gustLfo.start();
+          swayLfo.start();
+          nodes.push(src, filter, gustLfo, gustGain, swayLfo, swayGain);
+
+          return {
+            stop: () => {
+              const now = this.ctx.currentTime;
+              layerGain.gain.setTargetAtTime(0.0001, now, 0.14);
+              setTimeout(() => {
+                nodes.forEach((n) => {
+                  try {
+                    if (typeof n.stop === 'function') n.stop();
+                    if (typeof n.disconnect === 'function') n.disconnect();
+                  } catch (e) {}
+                });
+              }, 500);
+            }
+          };
+        },
+
+        buildCafeLayer() {
+          const nodes = [];
+          const layerGain = this.ctx.createGain();
+          layerGain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+          layerGain.gain.exponentialRampToValueAtTime(0.36, this.ctx.currentTime + 0.6);
+          layerGain.connect(this.masterGain);
+          nodes.push(layerGain);
+
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.createNoiseBuffer('pink');
+          src.loop = true;
+
+          // Warm low-mid room murmur
+          const lowpass = this.ctx.createBiquadFilter();
+          lowpass.type = 'lowpass';
+          lowpass.frequency.setValueAtTime(680, this.ctx.currentTime);
+
+          const highpass = this.ctx.createBiquadFilter();
+          highpass.type = 'highpass';
+          highpass.frequency.setValueAtTime(140, this.ctx.currentTime);
+
+          // Soft ambient room modulation
+          const roomLfo = this.ctx.createOscillator();
+          roomLfo.frequency.setValueAtTime(0.08, this.ctx.currentTime);
+          const roomLfoGain = this.ctx.createGain();
+          roomLfoGain.gain.setValueAtTime(160, this.ctx.currentTime);
+          roomLfo.connect(roomLfoGain);
+          roomLfoGain.connect(lowpass.frequency);
+
+          src.connect(highpass);
+          highpass.connect(lowpass);
+          lowpass.connect(layerGain);
+
+          src.start();
+          roomLfo.start();
+          nodes.push(src, lowpass, highpass, roomLfo, roomLfoGain);
+
+          return {
+            stop: () => {
+              const now = this.ctx.currentTime;
+              layerGain.gain.setTargetAtTime(0.0001, now, 0.12);
+              setTimeout(() => {
+                nodes.forEach((n) => {
+                  try {
+                    if (typeof n.stop === 'function') n.stop();
+                    if (typeof n.disconnect === 'function') n.disconnect();
+                  } catch (e) {}
+                });
+              }, 450);
+            }
+          };
+        },
+
+        buildFireplaceLayer() {
+          const nodes = [];
+          const layerGain = this.ctx.createGain();
+          layerGain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+          layerGain.gain.exponentialRampToValueAtTime(0.5, this.ctx.currentTime + 0.6);
+          layerGain.connect(this.masterGain);
+          nodes.push(layerGain);
+
+          // Low hearth warmth
+          const hearthSrc = this.ctx.createBufferSource();
+          hearthSrc.buffer = this.createNoiseBuffer('pink');
+          hearthSrc.loop = true;
+
+          const hearthFilter = this.ctx.createBiquadFilter();
+          hearthFilter.type = 'lowpass';
+          hearthFilter.frequency.setValueAtTime(240, this.ctx.currentTime);
+
+          hearthSrc.connect(hearthFilter);
+          hearthFilter.connect(layerGain);
+          hearthSrc.start();
+
+          // Soft crackle texture using high-passed noise + gentle random gating
+          const crackleSrc = this.ctx.createBufferSource();
+          crackleSrc.buffer = this.createNoiseBuffer('white');
+          crackleSrc.loop = true;
+
+          const crackleFilter = this.ctx.createBiquadFilter();
+          crackleFilter.type = 'bandpass';
+          crackleFilter.frequency.setValueAtTime(2600, this.ctx.currentTime);
+          crackleFilter.Q.setValueAtTime(2.2, this.ctx.currentTime);
+
+          const crackleGain = this.ctx.createGain();
+          crackleGain.gain.setValueAtTime(0.06, this.ctx.currentTime);
+
+          const crackleInterval = setInterval(() => {
+            if (!this.ctx || this.ctx.state !== 'running') return;
+            const t = this.ctx.currentTime;
+            const pop = Math.random() > 0.45 ? 0.08 + Math.random() * 0.14 : 0.015;
+            crackleGain.gain.setTargetAtTime(pop, t, 0.015);
+          }, 140);
+
+          crackleSrc.connect(crackleFilter);
+          crackleFilter.connect(crackleGain);
+          crackleGain.connect(layerGain);
+          crackleSrc.start();
+
+          nodes.push(hearthSrc, hearthFilter, crackleSrc, crackleFilter, crackleGain);
+
+          return {
+            stop: () => {
+              clearInterval(crackleInterval);
+              const now = this.ctx.currentTime;
+              layerGain.gain.setTargetAtTime(0.0001, now, 0.12);
+              setTimeout(() => {
+                nodes.forEach((n) => {
+                  try {
+                    if (typeof n.stop === 'function') n.stop();
+                    if (typeof n.disconnect === 'function') n.disconnect();
+                  } catch (e) {}
+                });
+              }, 450);
+            }
+          };
+        },
+
+        toggleSound(soundKey) {
+          const nextState = !state.activeSounds[soundKey];
+
+          if (nextState) {
+            if (!this.ensureContext()) return;
+            try {
+              let layer = null;
+              if (soundKey === 'rain') layer = this.buildRainLayer();
+              else if (soundKey === 'forest') layer = this.buildForestLayer();
+              else if (soundKey === 'cafe') layer = this.buildCafeLayer();
+              else if (soundKey === 'fireplace') layer = this.buildFireplaceLayer();
+
+              if (layer) {
+                this.layers[soundKey] = layer;
+                state.activeSounds[soundKey] = true;
+              }
+            } catch (err) {
+              showStatus('無法啟動該環境音效');
+              state.activeSounds[soundKey] = false;
+            }
+          } else {
+            state.activeSounds[soundKey] = false;
+            if (this.layers[soundKey]) {
+              this.layers[soundKey].stop();
+              delete this.layers[soundKey];
+            }
+          }
+
+          updateSoundscapeUI();
+        }
+      };
+
+      function updateSoundscapeUI() {
+        let activeCount = 0;
+        dom.soundButtons.forEach((btn) => {
+          const key = btn.getAttribute('data-sound');
+          const isActive = Boolean(state.activeSounds[key]);
+          if (isActive) activeCount += 1;
+
+          btn.setAttribute('aria-pressed', String(isActive));
+          const statusEl = btn.querySelector('.sound-status');
+          if (statusEl) {
+            statusEl.textContent = isActive ? '聆聽中' : '點擊開啟';
+          }
+
+          if (isActive) {
+            btn.className =
+              'sound-toggle-btn group flex items-center gap-3 p-3.5 rounded-2xl text-left border bg-amber-50/95 dark:bg-amber-950/35 border-amber-400 dark:border-amber-500/70 shadow-xs transition-all cursor-pointer';
+          } else {
+            btn.className =
+              'sound-toggle-btn group flex items-center gap-3 p-3.5 rounded-2xl text-left border bg-[#FAF7F2] dark:bg-[#231F1C] border-stone-200/80 dark:border-stone-800 hover:border-amber-400/70 dark:hover:border-amber-500/40 transition-all cursor-pointer';
+          }
+        });
+
+        dom.activeSoundsCount.textContent = `已啟用 ${activeCount} 項`;
+      }
+
+      function initVolume() {
+        try {
+          const savedVol = localStorage.getItem(STORAGE_KEYS.VOLUME);
+          if (savedVol !== null) {
+            const parsed = Number(savedVol);
+            if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 100) {
+              state.masterVolume = parsed / 100;
+            }
+          }
+        } catch (err) {
+          // Ignore storage errors
+        }
+
+        const pct = Math.round(state.masterVolume * 100);
+        dom.masterVolumeSlider.value = String(pct);
+        dom.volumeValueLabel.textContent = `${pct}%`;
+      }
+
+      // =========================================================================
+      // 4. Daily Mood & Intention Check-in (localStorage)
+      // =========================================================================
+      let saveIndicatorTimeout = null;
+      function flashSavedIndicator() {
+        if (!dom.saveIndicator) return;
+        dom.saveIndicator.classList.remove('opacity-0');
+        dom.saveIndicator.classList.add('opacity-100');
+        if (saveIndicatorTimeout) clearTimeout(saveIndicatorTimeout);
+        saveIndicatorTimeout = setTimeout(() => {
+          dom.saveIndicator.classList.remove('opacity-100');
+          dom.saveIndicator.classList.add('opacity-0');
+        }, 1600);
+      }
+
+      function getTodayKey() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function persistMoodCheckin() {
+        try {
+          const payload = {
+            date: getTodayKey(),
+            mood: state.mood,
+            intention: state.intention
+          };
+          localStorage.setItem(STORAGE_KEYS.MOOD_DATA, JSON.stringify(payload));
+          flashSavedIndicator();
+        } catch (err) {
+          // Ignore storage errors
+        }
+      }
+
+      function updateMoodChipsUI() {
+        dom.moodChips.forEach((chip) => {
+          const moodVal = chip.getAttribute('data-mood');
+          const selected = state.mood === moodVal;
+          if (selected) {
+            chip.className =
+              'mood-chip px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium border bg-amber-700 dark:bg-amber-500 border-amber-700 dark:border-amber-500 text-amber-50 dark:text-stone-950 shadow-xs transition-all cursor-pointer';
+          } else {
+            chip.className =
+              'mood-chip px-3 py-1.5 rounded-full text-xs sm:text-sm border bg-[#FAF7F2] dark:bg-[#231F1C] border-stone-200/80 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:border-amber-400/70 transition-all cursor-pointer';
+          }
+        });
+      }
+
+      function loadMoodCheckin() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.MOOD_DATA);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          // Load if saved today (or keep if user returns on the same day)
+          if (parsed && parsed.date === getTodayKey()) {
+            state.mood = typeof parsed.mood === 'string' ? parsed.mood : '';
+            state.intention = typeof parsed.intention === 'string' ? parsed.intention : '';
+            dom.intentionInput.value = state.intention;
+            updateMoodChipsUI();
+          }
+        } catch (err) {
+          // Ignore malformed JSON or storage errors
+        }
+      }
+
+      // =========================================================================
+      // Event Listeners Binding
+      // =========================================================================
+      function bindEvents() {
+        dom.themeToggleBtn.addEventListener('click', () => {
+          applyTheme(!state.isDark);
+        });
+
+        dom.modeFocusBtn.addEventListener('click', () => {
+          setTimerMode('focus', false);
+        });
+
+        dom.modeBreakBtn.addEventListener('click', () => {
+          setTimerMode('break', false);
+        });
+
+        dom.startPauseBtn.addEventListener('click', () => {
+          if (state.isRunning) {
+            pauseTimer();
+          } else {
+            startTimer();
+          }
+        });
+
+        dom.resetTimerBtn.addEventListener('click', () => {
+          resetTimer();
+        });
+
+        dom.soundButtons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const key = btn.getAttribute('data-sound');
+            if (key) {
+              soundEngine.toggleSound(key);
+            }
+          });
+        });
+
+        dom.masterVolumeSlider.addEventListener('input', (e) => {
+          const pct = Number(e.target.value);
+          if (!Number.isNaN(pct)) {
+            dom.volumeValueLabel.textContent = `${pct}%`;
+            soundEngine.setMasterVolume(pct / 100);
+          }
+        });
+
+        dom.moodChips.forEach((chip) => {
+          chip.addEventListener('click', () => {
+            const clickedMood = chip.getAttribute('data-mood') || '';
+            // Clicking an active mood again clears selection
+            state.mood = state.mood === clickedMood ? '' : clickedMood;
+            updateMoodChipsUI();
+            persistMoodCheckin();
+          });
+        });
+
+        dom.intentionInput.addEventListener('input', (e) => {
+          state.intention = e.target.value;
+          persistMoodCheckin();
+        });
+      }
+
+      // Initialize studio
+      function init() {
+        renderDateHeader();
+        initTheme();
+        initVolume();
+        loadMoodCheckin();
+        updateTimerUI();
+        updateSoundscapeUI();
+        bindEvents();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
